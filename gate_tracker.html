@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>GATE CS + DA — Control Panel</title>
+<style>
+  :root{
+    --bg:#0E1319;
+    --panel:#161D26;
+    --panel-raised:#1C2530;
+    --line:#2A3543;
+    --text:#E7ECF2;
+    --muted:#7C8A9C;
+    --dim:#4C5A6B;
+    --cs:#4FA8E8;
+    --da:#E8A23D;
+    --both:#7BD9C4;
+    --ok:#5FC98D;
+    --warn:#E86A5F;
+    --mono: 'IBM Plex Mono','SFMono-Regular',Consolas,monospace;
+    --sans: 'Inter','Segoe UI',sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:var(--sans); -webkit-font-smoothing:antialiased;
+    padding:18px;
+  }
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+  .wrap{max-width:960px; margin:0 auto;}
+
+  /* HEADER */
+  .header{
+    display:flex; justify-content:space-between; align-items:flex-end;
+    border-bottom:1px solid var(--line); padding-bottom:14px; margin-bottom:18px;
+    flex-wrap:wrap; gap:12px;
+  }
+  .header h1{
+    font-family:var(--mono); font-size:15px; letter-spacing:2px; text-transform:uppercase;
+    color:var(--muted); margin:0 0 4px 0; font-weight:500;
+  }
+  .header .sub{font-size:22px; font-weight:700; margin:0;}
+  .countdown{font-family:var(--mono); text-align:right;}
+  .countdown .num{font-size:32px; font-weight:600; color:var(--both); line-height:1;}
+  .countdown .lbl{font-size:11px; color:var(--muted); letter-spacing:1px; text-transform:uppercase;}
+
+  /* EXAM PROGRESS RINGS */
+  .exam-stats{display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;}
+  .exam-card{
+    flex:1; min-width:150px; background:var(--panel); border:1px solid var(--line);
+    border-radius:10px; padding:14px 16px;
+  }
+  .exam-card .label{font-family:var(--mono); font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); margin-bottom:8px;}
+  .exam-card.cs .label{color:var(--cs);}
+  .exam-card.da .label{color:var(--da);}
+  .exam-card .pctrow{display:flex; align-items:baseline; gap:8px; margin-bottom:8px;}
+  .exam-card .pct{font-family:var(--mono); font-size:26px; font-weight:600;}
+  .exam-card .frac{font-family:var(--mono); font-size:12px; color:var(--muted);}
+  .bar{height:7px; background:var(--panel-raised); border-radius:4px; overflow:hidden;}
+  .bar-fill{height:100%; border-radius:4px; transition:width .3s;}
+  .exam-card.cs .bar-fill{background:var(--cs);}
+  .exam-card.da .bar-fill{background:var(--da);}
+  .exam-card.both .bar-fill{background:var(--both);}
+
+  /* TABS */
+  .tabs{display:flex; gap:4px; margin-bottom:16px; border-bottom:1px solid var(--line); flex-wrap:wrap;}
+  .tab{
+    font-family:var(--mono); font-size:12px; letter-spacing:.5px; text-transform:uppercase;
+    padding:9px 14px; color:var(--muted); cursor:pointer; border-bottom:2px solid transparent;
+    user-select:none;
+  }
+  .tab.active{color:var(--text); border-bottom-color:var(--both);}
+  .panel{display:none;}
+  .panel.active{display:block;}
+
+  /* SYLLABUS CHECKLIST */
+  .syllabus-controls{display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; align-items:center;}
+  .filter-btn{
+    font-family:var(--mono); font-size:11px; text-transform:uppercase; letter-spacing:.5px;
+    padding:6px 12px; border-radius:16px; border:1px solid var(--line); color:var(--muted);
+    cursor:pointer; background:var(--panel);
+  }
+  .filter-btn.active{color:var(--bg); background:var(--both); border-color:var(--both); font-weight:600;}
+  .filter-btn.active[data-f="CS"]{background:var(--cs);}
+  .filter-btn.active[data-f="DA"]{background:var(--da);}
+
+  .subject-card{
+    background:var(--panel); border:1px solid var(--line); border-radius:10px;
+    margin-bottom:10px; overflow:hidden;
+  }
+  .subject-head{
+    display:flex; align-items:center; gap:12px; padding:13px 16px; cursor:pointer; user-select:none;
+  }
+  .subject-head:hover{background:var(--panel-raised);}
+  .subject-badge{
+    font-family:var(--mono); font-size:9px; letter-spacing:.5px; font-weight:700;
+    padding:2px 6px; border-radius:4px; text-transform:uppercase; flex-shrink:0;
+  }
+  .subject-badge.CS{background:rgba(79,168,232,.18); color:var(--cs);}
+  .subject-badge.DA{background:rgba(232,162,61,.18); color:var(--da);}
+  .subject-badge.BOTH{background:rgba(123,217,196,.18); color:var(--both);}
+  .subject-name{font-weight:600; font-size:14px; flex:1;}
+  .subject-count{font-family:var(--mono); font-size:12px; color:var(--muted); white-space:nowrap;}
+  .subject-bar{width:70px; flex-shrink:0;}
+  .chev{color:var(--dim); transition:transform .15s; flex-shrink:0; font-size:11px;}
+  .subject-card.open .chev{transform:rotate(90deg);}
+  .topic-list{display:none; border-top:1px solid var(--line); padding:6px 10px;}
+  .subject-card.open .topic-list{display:block;}
+  .topic-row{
+    display:flex; align-items:center; gap:10px; padding:8px 6px; border-radius:6px;
+  }
+  .topic-row:hover{background:var(--panel-raised);}
+  .topic-row input{
+    width:17px; height:17px; accent-color:var(--ok); flex-shrink:0; cursor:pointer;
+  }
+  .topic-row label{font-size:13px; cursor:pointer; flex:1; line-height:1.4;}
+  .topic-row.done label{color:var(--muted); text-decoration:line-through;}
+  .topic-tag{
+    font-family:var(--mono); font-size:9px; color:var(--dim); border:1px solid var(--line);
+    border-radius:3px; padding:1px 5px; flex-shrink:0;
+  }
+
+  /* WEEK PANEL (kept from before) */
+  .week-nav{display:flex; align-items:center; gap:10px; margin-bottom:14px;}
+  .week-nav button{
+    background:var(--panel-raised); border:1px solid var(--line); color:var(--text);
+    width:32px; height:32px; border-radius:6px; cursor:pointer; font-size:16px;
+  }
+  .week-nav button:hover{border-color:var(--both);}
+  .week-title{flex:1;}
+  .week-title .wk{font-family:var(--mono); color:var(--both); font-size:12px; letter-spacing:1px;}
+  .week-title .ph{font-size:15px; font-weight:600;}
+  .week-topics{font-size:13px; color:var(--muted); margin-bottom:16px; line-height:1.5;}
+  .rhythm{background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden;}
+  .rhythm-row{display:grid; grid-template-columns:90px repeat(4,1fr); align-items:center; border-bottom:1px solid var(--line);}
+  .rhythm-row:last-child{border-bottom:none;}
+  .rhythm-row.head{background:var(--panel-raised);}
+  .rhythm-row.head div{font-family:var(--mono); font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; padding:8px 6px; text-align:center;}
+  .rhythm-row.head div:first-child{text-align:left; padding-left:12px;}
+  .day-label{font-family:var(--mono); font-size:12px; padding-left:12px; color:var(--text);}
+  .slot{padding:10px 6px; display:flex; justify-content:center;}
+  .slot label{width:26px; height:26px; border-radius:6px; border:1.5px solid var(--line); display:flex; align-items:center; justify-content:center; cursor:pointer; transition:.15s; background:var(--bg);}
+  .slot input{display:none;}
+  .slot input:checked + label{background:var(--ok); border-color:var(--ok);}
+  .slot input:checked + label::after{content:"✓"; color:#08130C; font-size:14px; font-weight:700;}
+  .day-buffer{font-family:var(--mono); font-size:11px; color:var(--dim); padding:10px 12px; text-align:center;}
+
+  /* HEATMAP */
+  .heat-grid{display:grid; grid-template-columns:repeat(10,1fr); gap:6px;}
+  .heat-cell{aspect-ratio:1; border-radius:5px; display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:10px; cursor:pointer; border:1px solid var(--line); color:var(--muted); font-weight:600;}
+  .heat-legend{display:flex; gap:14px; margin-top:14px; font-size:11px; color:var(--muted); align-items:center; flex-wrap:wrap;}
+  .heat-legend .sw{width:12px; height:12px; border-radius:3px; display:inline-block; margin-right:5px; vertical-align:-2px;}
+
+  /* ERROR LOG */
+  .log-form{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:18px;}
+  .log-form input, .log-form select, .log-form textarea{background:var(--bg); border:1px solid var(--line); color:var(--text); border-radius:6px; padding:8px 10px; font-family:var(--sans); font-size:13px;}
+  .log-form textarea{grid-column:1/-1; resize:vertical; min-height:44px;}
+  .log-form button{grid-column:1/-1; background:var(--both); color:#07211B; border:none; border-radius:6px; padding:10px; font-weight:700; cursor:pointer; font-size:13px;}
+  .log-entry{background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--warn); border-radius:8px; padding:12px 14px; margin-bottom:10px; position:relative;}
+  .log-entry .meta{font-family:var(--mono); font-size:11px; color:var(--muted); margin-bottom:6px;}
+  .log-entry .q{font-size:13px; margin-bottom:4px;}
+  .log-entry .fix{font-size:13px; color:var(--ok);}
+  .log-entry .del{position:absolute; top:10px; right:10px; background:none; border:none; color:var(--dim); cursor:pointer; font-size:13px;}
+  .empty{color:var(--dim); font-size:13px; text-align:center; padding:30px 0; font-family:var(--mono);}
+  .loading{color:var(--muted); font-family:var(--mono); font-size:12px; text-align:center; padding:20px;}
+
+  @media (max-width:560px){
+    .log-form{grid-template-columns:1fr;}
+    .heat-grid{grid-template-columns:repeat(6,1fr);}
+    .rhythm-row{grid-template-columns:60px repeat(4,1fr);}
+    .subject-bar{display:none;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <div>
+      <h1>Gate CS + DA · Prep Control Panel</h1>
+      <p class="sub">Full syllabus checklist &amp; tracker</p>
+    </div>
+    <div class="countdown">
+      <div class="num" id="daysLeft">—</div>
+      <div class="lbl">days to GATE (est. 7 Feb 2027)</div>
+    </div>
+  </div>
+
+  <div class="exam-stats">
+    <div class="exam-card cs">
+      <div class="label">GATE CS syllabus</div>
+      <div class="pctrow"><span class="pct" id="csPct">0%</span><span class="frac" id="csFrac">0/0 topics</span></div>
+      <div class="bar"><div class="bar-fill" id="csBar" style="width:0%"></div></div>
+    </div>
+    <div class="exam-card da">
+      <div class="label">GATE DA syllabus</div>
+      <div class="pctrow"><span class="pct" id="daPct">0%</span><span class="frac" id="daFrac">0/0 topics</span></div>
+      <div class="bar"><div class="bar-fill" id="daBar" style="width:0%"></div></div>
+    </div>
+    <div class="exam-card both">
+      <div class="label">Combined syllabus</div>
+      <div class="pctrow"><span class="pct" id="allPct">0%</span><span class="frac" id="allFrac">0/0 topics</span></div>
+      <div class="bar"><div class="bar-fill" id="allBar" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="syllabus">Syllabus Checklist</div>
+    <div class="tab" data-tab="week">This Week</div>
+    <div class="tab" data-tab="overview">30-Week Overview</div>
+    <div class="tab" data-tab="log">Error Log</div>
+  </div>
+
+  <!-- SYLLABUS CHECKLIST PANEL -->
+  <div class="panel active" id="panel-syllabus">
+    <div class="syllabus-controls">
+      <span style="font-family:var(--mono); font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px;">Filter:</span>
+      <div class="filter-btn active" data-f="ALL">All subjects</div>
+      <div class="filter-btn" data-f="CS">CS only</div>
+      <div class="filter-btn" data-f="DA">DA only</div>
+      <div class="filter-btn" data-f="BOTH">Shared</div>
+    </div>
+    <div id="subjectList"><div class="loading">Loading syllabus…</div></div>
+  </div>
+
+  <!-- WEEK PANEL -->
+  <div class="panel" id="panel-week">
+    <div class="week-nav">
+      <button id="prevWk">‹</button>
+      <div class="week-title">
+        <div class="wk" id="wkNum">WEEK 01 / 30</div>
+        <div class="ph" id="wkPhase">Phase title</div>
+      </div>
+      <button id="nextWk">›</button>
+    </div>
+    <div class="week-topics" id="wkTopics">Loading…</div>
+    <div class="rhythm">
+      <div class="rhythm-row head"><div>Day</div><div>Lecture</div><div>DPP</div><div>PYQ</div><div>Revision</div></div>
+      <div id="rhythmBody"><div class="loading">Loading tracker…</div></div>
+    </div>
+  </div>
+
+  <!-- OVERVIEW PANEL -->
+  <div class="panel" id="panel-overview">
+    <div class="heat-grid" id="heatGrid"><div class="loading">Loading…</div></div>
+    <div class="heat-legend">
+      <span><span class="sw" style="background:#232B36;"></span>Not started</span>
+      <span><span class="sw" style="background:var(--warn);opacity:.5;"></span>In progress</span>
+      <span><span class="sw" style="background:var(--ok);"></span>Complete</span>
+      <span style="margin-left:auto;">Click a week to jump to it</span>
+    </div>
+  </div>
+
+  <!-- ERROR LOG PANEL -->
+  <div class="panel" id="panel-log">
+    <div class="log-form">
+      <select id="logSubject">
+        <option>Engineering Math</option><option>Programming</option>
+        <option>Data Structures</option><option>Algorithms</option>
+        <option>Digital Logic</option><option>COA</option><option>Operating Systems</option>
+        <option>DBMS</option><option>Theory of Computation</option><option>Compiler Design</option>
+        <option>Computer Networks</option><option>Machine Learning</option><option>Artificial Intelligence</option>
+        <option>General Aptitude</option>
+      </select>
+      <input type="text" id="logTopic" placeholder="Topic (e.g. Cache mapping)">
+      <textarea id="logQ" placeholder="What was the question / concept?"></textarea>
+      <textarea id="logFix" placeholder="Why you got it wrong / what to revisit"></textarea>
+      <button id="addLog">+ Add to error log</button>
+    </div>
+    <div id="logList"><div class="loading">Loading…</div></div>
+  </div>
+
+</div>
+
+<script>
+/* ================= FULL SYLLABUS DATA ================= */
+/* exam tag per topic: 'both' | 'CS' | 'DA'  (subject badge = union of its topics) */
+const SYLLABUS = [
+  { id:"ga", name:"General Aptitude", topics:[
+    {t:"Verbal Aptitude: grammar, vocabulary, reading comprehension, narrative sequencing", e:"both"},
+    {t:"Quantitative Aptitude: ratio/proportion, percentages, mensuration, data interpretation", e:"both"},
+    {t:"Analytical Aptitude: deduction, induction, analogy, numerical relations", e:"both"},
+    {t:"Spatial Aptitude: transformation of shapes, assembling, paper folding/cutting, orientation", e:"both"},
+  ]},
+  { id:"discrete", name:"Discrete Mathematics (CS only)", topics:[
+    {t:"Propositional logic", e:"CS"},
+    {t:"First order logic", e:"CS"},
+    {t:"Sets, relations, functions", e:"CS"},
+    {t:"Partial orders and lattices", e:"CS"},
+    {t:"Monoids and groups", e:"CS"},
+    {t:"Graph connectivity", e:"CS"},
+    {t:"Graph matching", e:"CS"},
+    {t:"Graph coloring", e:"CS"},
+  ]},
+  { id:"linalg", name:"Linear Algebra", topics:[
+    {t:"Matrices and matrix operations", e:"both"},
+    {t:"Determinants", e:"both"},
+    {t:"System of linear equations", e:"both"},
+    {t:"Eigenvalues and eigenvectors", e:"both"},
+    {t:"LU decomposition", e:"both"},
+    {t:"Vector spaces and subspaces", e:"DA"},
+    {t:"Linear dependence / independence of vectors", e:"DA"},
+    {t:"Projection matrices", e:"DA"},
+    {t:"Symmetric, skew-symmetric and orthogonal matrices", e:"DA"},
+    {t:"Rank and nullity", e:"DA"},
+    {t:"Quadratic forms", e:"DA"},
+    {t:"Principal Component Analysis (PCA) — linear algebra view", e:"DA"},
+  ]},
+  { id:"calc", name:"Calculus & Optimization", topics:[
+    {t:"Limits, continuity and differentiability", e:"both"},
+    {t:"Maxima and minima (single variable)", e:"both"},
+    {t:"Mean value theorem", e:"both"},
+    {t:"Integration", e:"both"},
+    {t:"Taylor series", e:"DA"},
+    {t:"Multivariate calculus: partial derivatives, gradient", e:"DA"},
+    {t:"Hessian and Jacobian", e:"DA"},
+    {t:"Directional derivative", e:"DA"},
+    {t:"Multivariate optimization", e:"DA"},
+    {t:"Convex functions and convex sets", e:"DA"},
+    {t:"Unconstrained optimization basics", e:"DA"},
+    {t:"Constrained optimization and Lagrange multipliers", e:"DA"},
+    {t:"Gradient descent", e:"DA"},
+  ]},
+  { id:"prob", name:"Probability & Statistics", topics:[
+    {t:"Random variables", e:"both"},
+    {t:"Uniform, Normal, Exponential, Poisson, Binomial distributions", e:"both"},
+    {t:"Mean, median, mode, standard deviation", e:"both"},
+    {t:"Conditional probability and Bayes theorem", e:"both"},
+    {t:"Counting: permutations and combinations", e:"DA"},
+    {t:"Probability axioms and sample space", e:"DA"},
+    {t:"Independent and mutually exclusive events", e:"DA"},
+    {t:"Marginal, conditional and joint probability", e:"DA"},
+    {t:"Conditional expectation and variance", e:"DA"},
+    {t:"Correlation and covariance", e:"DA"},
+    {t:"Bernoulli distribution", e:"DA"},
+    {t:"Standard normal, t-distribution, chi-squared distribution", e:"DA"},
+    {t:"Cumulative distribution function (CDF)", e:"DA"},
+    {t:"Conditional PDF", e:"DA"},
+    {t:"Hypothesis testing: z-test, t-test, chi-squared test", e:"DA"},
+    {t:"Confidence intervals", e:"DA"},
+    {t:"Simple and multiple linear regression (statistical view)", e:"DA"},
+    {t:"Central Limit Theorem", e:"DA"},
+    {t:"Sampling methods", e:"DA"},
+  ]},
+  { id:"prog", name:"Programming", topics:[
+    {t:"Variables, data types, operators", e:"both"},
+    {t:"Control flow: loops and conditionals", e:"both"},
+    {t:"Functions and recursion", e:"both"},
+    {t:"C: pointers and memory management", e:"CS"},
+    {t:"Python: lists, dicts, tuples, standard libraries", e:"DA"},
+    {t:"Time and space complexity basics", e:"both"},
+  ]},
+  { id:"ds", name:"Data Structures", topics:[
+    {t:"Arrays", e:"both"},
+    {t:"Stacks", e:"both"},
+    {t:"Queues", e:"both"},
+    {t:"Linked lists (singly, doubly, circular)", e:"both"},
+    {t:"Trees (general trees, binary trees)", e:"both"},
+    {t:"Binary Search Trees", e:"both"},
+    {t:"Binary heaps", e:"both"},
+    {t:"Hash tables", e:"both"},
+    {t:"Graph representations", e:"both"},
+  ]},
+  { id:"algo", name:"Algorithms", topics:[
+    {t:"Asymptotic notation and complexity analysis", e:"both"},
+    {t:"Linear search and binary search", e:"both"},
+    {t:"Selection sort, bubble sort, insertion sort", e:"both"},
+    {t:"Merge sort and quick sort (divide & conquer)", e:"both"},
+    {t:"Hashing techniques", e:"both"},
+    {t:"Greedy algorithm design", e:"CS"},
+    {t:"Dynamic programming", e:"both"},
+    {t:"Divide and conquer design paradigm", e:"both"},
+    {t:"Graph traversals: BFS / DFS", e:"both"},
+    {t:"Minimum spanning trees (Prim's / Kruskal's)", e:"CS"},
+    {t:"Shortest path algorithms (Dijkstra, Bellman-Ford)", e:"both"},
+  ]},
+  { id:"dl", name:"Digital Logic (CS only)", topics:[
+    {t:"Boolean algebra", e:"CS"},
+    {t:"Combinational circuits: adders, multiplexers, decoders", e:"CS"},
+    {t:"Sequential circuits: flip-flops, counters, registers", e:"CS"},
+    {t:"Minimization techniques (K-maps)", e:"CS"},
+    {t:"Number representation (fixed and floating point)", e:"CS"},
+    {t:"Computer arithmetic", e:"CS"},
+  ]},
+  { id:"coa", name:"Computer Organization & Architecture (CS only)", topics:[
+    {t:"Machine instructions and addressing modes", e:"CS"},
+    {t:"ALU design", e:"CS"},
+    {t:"Data-path and control unit design", e:"CS"},
+    {t:"Instruction pipelining and hazards", e:"CS"},
+    {t:"Memory hierarchy", e:"CS"},
+    {t:"Cache memory and mapping techniques", e:"CS"},
+    {t:"Main memory and secondary storage", e:"CS"},
+    {t:"I/O interface: interrupt-driven and DMA", e:"CS"},
+  ]},
+  { id:"os", name:"Operating Systems (CS only)", topics:[
+    {t:"System calls", e:"CS"},
+    {t:"Processes and threads", e:"CS"},
+    {t:"Inter-process communication", e:"CS"},
+    {t:"Concurrency and synchronization (semaphores, monitors)", e:"CS"},
+    {t:"Deadlock: detection, prevention, avoidance", e:"CS"},
+    {t:"CPU scheduling algorithms", e:"CS"},
+    {t:"I/O scheduling", e:"CS"},
+    {t:"Memory management", e:"CS"},
+    {t:"Virtual memory and paging", e:"CS"},
+    {t:"File systems", e:"CS"},
+  ]},
+  { id:"dbms", name:"Databases (DBMS)", topics:[
+    {t:"ER-model", e:"both"},
+    {t:"Relational model and relational algebra", e:"both"},
+    {t:"Tuple calculus", e:"both"},
+    {t:"SQL queries", e:"both"},
+    {t:"Integrity constraints", e:"both"},
+    {t:"Normal forms (1NF–BCNF)", e:"both"},
+    {t:"File organization", e:"both"},
+    {t:"Indexing (B-tree / B+ tree)", e:"both"},
+    {t:"Transactions", e:"both"},
+    {t:"Concurrency control", e:"both"},
+  ]},
+  { id:"dw", name:"Data Warehousing & Analytics (DA only)", topics:[
+    {t:"Data types and preprocessing", e:"DA"},
+    {t:"Data transformation: normalization, discretization, sampling, compression", e:"DA"},
+    {t:"Data warehouse schema (star / snowflake)", e:"DA"},
+    {t:"Concept hierarchies", e:"DA"},
+    {t:"Measures: categorization and computation", e:"DA"},
+    {t:"OLAP operations", e:"DA"},
+  ]},
+  { id:"toc", name:"Theory of Computation (CS only)", topics:[
+    {t:"Regular expressions", e:"CS"},
+    {t:"Finite automata (DFA / NFA)", e:"CS"},
+    {t:"Regular languages and pumping lemma", e:"CS"},
+    {t:"Context-free grammars", e:"CS"},
+    {t:"Pushdown automata", e:"CS"},
+    {t:"Context-free languages", e:"CS"},
+    {t:"Turing machines", e:"CS"},
+    {t:"Decidability and undecidability", e:"CS"},
+  ]},
+  { id:"compiler", name:"Compiler Design (CS only)", topics:[
+    {t:"Lexical analysis", e:"CS"},
+    {t:"Parsing: top-down and bottom-up", e:"CS"},
+    {t:"Syntax-directed translation", e:"CS"},
+    {t:"Runtime environments", e:"CS"},
+    {t:"Intermediate code generation", e:"CS"},
+    {t:"Local optimization", e:"CS"},
+    {t:"Data-flow analysis (global optimization)", e:"CS"},
+  ]},
+  { id:"net", name:"Computer Networks (CS only)", topics:[
+    {t:"Layering concept (OSI / TCP-IP)", e:"CS"},
+    {t:"LAN technologies (Ethernet)", e:"CS"},
+    {t:"Flow control and error control", e:"CS"},
+    {t:"Switching techniques", e:"CS"},
+    {t:"IPv4 and IPv6 addressing", e:"CS"},
+    {t:"Routers and routing algorithms", e:"CS"},
+    {t:"TCP and UDP", e:"CS"},
+    {t:"Sockets", e:"CS"},
+    {t:"Congestion control", e:"CS"},
+    {t:"Application layer protocols (DNS, SMTP, POP, HTTP, FTP)", e:"CS"},
+  ]},
+  { id:"ml", name:"Machine Learning (DA only)", topics:[
+    {t:"Simple linear regression", e:"DA"},
+    {t:"Multiple linear regression", e:"DA"},
+    {t:"Ridge regression", e:"DA"},
+    {t:"Logistic regression", e:"DA"},
+    {t:"k-Nearest Neighbour", e:"DA"},
+    {t:"Naive Bayes classifier", e:"DA"},
+    {t:"Linear Discriminant Analysis", e:"DA"},
+    {t:"Support Vector Machine", e:"DA"},
+    {t:"Decision trees", e:"DA"},
+    {t:"Bias-variance trade-off", e:"DA"},
+    {t:"Cross-validation: leave-one-out (LOO), k-fold", e:"DA"},
+    {t:"Multi-layer perceptron", e:"DA"},
+    {t:"Feed-forward neural networks", e:"DA"},
+    {t:"k-means / k-medoid clustering", e:"DA"},
+    {t:"Hierarchical clustering (single-linkage, multi-linkage)", e:"DA"},
+    {t:"Dimensionality reduction", e:"DA"},
+    {t:"Principal Component Analysis (applied)", e:"DA"},
+  ]},
+  { id:"ai", name:"Artificial Intelligence (DA only)", topics:[
+    {t:"Uninformed search", e:"DA"},
+    {t:"Informed search (A*)", e:"DA"},
+    {t:"Adversarial search (minimax)", e:"DA"},
+    {t:"Propositional logic", e:"DA"},
+    {t:"Predicate / first-order logic", e:"DA"},
+    {t:"Reasoning under uncertainty", e:"DA"},
+    {t:"Conditional independence", e:"DA"},
+    {t:"Exact inference: variable elimination", e:"DA"},
+    {t:"Approximate inference: sampling methods", e:"DA"},
+  ]},
+];
+
+const WEEKS = [
+ {n:1, phase:"Discrete Math I — CS ONLY", topics:"Set theory · relations · functions · propositional logic (not in GATE DA syllabus — DA-only prep can skip to Week 3)"},
+ {n:2, phase:"Discrete Math II (CS only) + Programming (shared)", topics:"CS-only: graph theory basics · combinatorics · counting | Shared: Programming — loops, functions, recursion"},
+ {n:3, phase:"Linear Algebra (DA-depth)", topics:"Vectors · matrix ops · rank · determinants · eigenvalues/eigenvectors · LU/SVD"},
+ {n:4, phase:"Calculus & Optimization + Probability I", topics:"Differentiation · integration · Taylor series · maxima/minima · convexity | basic probability"},
+ {n:5, phase:"Data Structures I", topics:"Arrays · stacks · queues · linked lists"},
+ {n:6, phase:"Data Structures II", topics:"Trees (BST/AVL/heaps) · hashing"},
+ {n:7, phase:"Algorithms I", topics:"Complexity analysis · sorting · searching · greedy algorithms"},
+ {n:8, phase:"Algorithms II", topics:"Dynamic programming · graph algorithms (BFS/DFS, shortest path, MST)"},
+ {n:9, phase:"Digital Logic I", topics:"Number systems · Boolean algebra · K-maps"},
+ {n:10, phase:"Digital Logic II", topics:"Combinational circuits · sequential circuits (flip-flops, counters)"},
+ {n:11, phase:"Computer Organization & Architecture I", topics:"Instruction sets · addressing modes · ALU · control unit"},
+ {n:12, phase:"Computer Organization & Architecture II", topics:"Pipelining · cache memory · memory hierarchy · I/O"},
+ {n:13, phase:"Operating Systems I", topics:"Process management · CPU scheduling algorithms"},
+ {n:14, phase:"Operating Systems II", topics:"Deadlocks · memory management (paging/segmentation) · file systems"},
+ {n:15, phase:"Databases I", topics:"ER model · relational model · normalization"},
+ {n:16, phase:"Databases II + Data Warehousing", topics:"SQL · transactions · concurrency control · indexing | DA: Data Warehousing, OLAP"},
+ {n:17, phase:"Theory of Computation I", topics:"Finite automata · regular expressions · regular languages"},
+ {n:18, phase:"Theory of Computation II", topics:"Context-free grammars · pushdown automata · Turing machines · decidability"},
+ {n:19, phase:"Compiler Design", topics:"Lexical analysis · parsing · syntax-directed translation · code optimization"},
+ {n:20, phase:"Computer Networks I", topics:"OSI/TCP-IP layers · physical/data link layer · error detection"},
+ {n:21, phase:"Computer Networks II + ML Kickoff", topics:"Network/transport layer · routing · congestion control | ML: intro, linear regression"},
+ {n:22, phase:"Machine Learning I", topics:"Linear & logistic regression · bias-variance tradeoff · regularization"},
+ {n:23, phase:"Machine Learning II", topics:"Classification (KNN, decision trees, SVM, Naive Bayes) · evaluation metrics"},
+ {n:24, phase:"Machine Learning III", topics:"Ensemble methods (bagging/boosting/RF) · clustering (K-means, hierarchical)"},
+ {n:25, phase:"Machine Learning IV", topics:"PCA & dimensionality reduction · eigenvalue applications · feature engineering"},
+ {n:26, phase:"Artificial Intelligence", topics:"Search (BFS/DFS/A*/minimax) · propositional & FOL logic · Bayesian networks"},
+ {n:27, phase:"Full Revision Cycle 1", topics:"Math + Programming + DS + Algorithms — condensed revision, mixed PYQs"},
+ {n:28, phase:"Full Revision Cycle 2", topics:"Digital Logic + COA + OS + Networks (CS) / DBMS + Warehousing (shared)"},
+ {n:29, phase:"Full Revision Cycle 3", topics:"TOC + Compiler Design (CS) / ML + AI (DA) — error-log driven only"},
+ {n:30, phase:"Final Taper", topics:"Formula sheets & one-pagers only. No new problem-solving after Thursday."},
+];
+const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat"];
+const SLOTS = ["lecture","dpp","pyq","revision"];
+const EXAM_DATE = new Date("2027-02-07T00:00:00");
+
+let progress = {};
+let errorLog = [];
+let currentWeek = 1;
+let syllabusProgress = {};   // { "subjectId::topicIndex": true }
+let openSubjects = {};
+let activeFilter = "ALL";
+
+function pad(n){return n<10 ? "0"+n : ""+n;}
+
+function safeGetJSON(key, defaultValue) {
+  try {
+    const val = localStorage.getItem(key);
+    if (val === null) return defaultValue;
+    return JSON.parse(val);
+  } catch (e) {
+    console.warn(`Error reading/parsing key "${key}" from localStorage:`, e);
+    return defaultValue;
+  }
+}
+
+function safeSetJSON(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (e) {
+    console.error(`Error writing key "${key}" to localStorage:`, e);
+  }
+}
+
+async function loadAll(){
+  progress = safeGetJSON('gate_progress', {});
+  errorLog = safeGetJSON('gate_errorlog', []);
+  const cw = localStorage.getItem('gate_currentweek');
+  if (cw !== null) {
+    const parsedW = parseInt(cw, 10);
+    currentWeek = isNaN(parsedW) ? 1 : parsedW;
+  } else {
+    currentWeek = 1;
+  }
+  syllabusProgress = safeGetJSON('gate_syllabus_progress', {});
+  openSubjects = safeGetJSON('gate_expanded_subjects', {});
+  const filterVal = localStorage.getItem('gate_active_filter');
+  activeFilter = filterVal !== null ? filterVal : "ALL";
+}
+
+async function saveProgress(){ safeSetJSON('gate_progress', progress); }
+async function saveErrorLog(){ safeSetJSON('gate_errorlog', errorLog); }
+async function saveCurrentWeek(){
+  try {
+    localStorage.setItem('gate_currentweek', String(currentWeek));
+  } catch (e) {
+    console.error(e);
+  }
+}
+async function saveSyllabus(){ safeSetJSON('gate_syllabus_progress', syllabusProgress); }
+async function saveExpandedSubjects(){ safeSetJSON('gate_expanded_subjects', openSubjects); }
+async function saveFilter(){
+  try {
+    localStorage.setItem('gate_active_filter', activeFilter);
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+
+function weekProgress(n){
+  const wp = progress[n] || {};
+  let total = DAYS.length * SLOTS.length, done = 0;
+  DAYS.forEach(d=>{ SLOTS.forEach(s=>{ if(wp[d] && wp[d][s]) done++; }); });
+  return {done, total, pct: total? done/total : 0};
+}
+function overallStats(){
+  let done=0, total=0;
+  for(let n=1;n<=30;n++){ const w = weekProgress(n); done+=w.done; total+=w.total; }
+  return {done, total, pct: total? Math.round(done/total*100):0};
+}
+function computeStreak(){
+  let streak = 0;
+  outer:
+  for(let n=30;n>=1;n--){
+    const wp = progress[n] || {};
+    for(let di=DAYS.length-1; di>=0; di--){
+      const d = DAYS[di];
+      const anyChecked = wp[d] && SLOTS.some(s=>wp[d][s]);
+      if(anyChecked){ streak++; }
+      else if(wp[d] !== undefined || streak>0){ break outer; }
+    }
+  }
+  return streak;
+}
+
+function subjectStats(subj){
+  let total = subj.topics.length, done = 0;
+  subj.topics.forEach((tp, i)=>{ if(syllabusProgress[subj.id+"::"+i]) done++; });
+  return {done, total, pct: total? Math.round(done/total*100):0};
+}
+function subjectBadge(subj){
+  const exams = new Set(subj.topics.map(t=>t.e));
+  if(exams.has("both") && (exams.has("CS")||exams.has("DA"))) return "BOTH";
+  if(exams.size===1) return [...exams][0]==="both" ? "BOTH" : [...exams][0];
+  return "BOTH";
+}
+function examSyllabusStats(examKey){
+  // examKey: 'CS' counts topics tagged CS or both; 'DA' counts topics tagged DA or both
+  let total=0, done=0;
+  SYLLABUS.forEach(subj=>{
+    subj.topics.forEach((tp,i)=>{
+      const counts = examKey==="CS" ? (tp.e==="CS"||tp.e==="both") : (tp.e==="DA"||tp.e==="both");
+      if(counts){ total++; if(syllabusProgress[subj.id+"::"+i]) done++; }
+    });
+  });
+  return {done, total, pct: total? Math.round(done/total*100):0};
+}
+function combinedSyllabusStats(){
+  let total=0, done=0;
+  SYLLABUS.forEach(subj=>{
+    subj.topics.forEach((tp,i)=>{ total++; if(syllabusProgress[subj.id+"::"+i]) done++; });
+  });
+  return {done, total, pct: total? Math.round(done/total*100):0};
+}
+
+function renderHeader(){
+  const now = new Date();
+  const diff = Math.ceil((EXAM_DATE - now)/(1000*60*60*24));
+  document.getElementById('daysLeft').textContent = diff>0 ? diff : 0;
+
+  const cs = examSyllabusStats("CS");
+  const da = examSyllabusStats("DA");
+  const all = combinedSyllabusStats();
+  document.getElementById('csPct').textContent = cs.pct+"%";
+  document.getElementById('csFrac').textContent = cs.done+"/"+cs.total+" topics";
+  document.getElementById('csBar').style.width = cs.pct+"%";
+  document.getElementById('daPct').textContent = da.pct+"%";
+  document.getElementById('daFrac').textContent = da.done+"/"+da.total+" topics";
+  document.getElementById('daBar').style.width = da.pct+"%";
+  document.getElementById('allPct').textContent = all.pct+"%";
+  document.getElementById('allFrac').textContent = all.done+"/"+all.total+" topics";
+  document.getElementById('allBar').style.width = all.pct+"%";
+}
+
+function renderSyllabus(){
+  const list = document.getElementById('subjectList');
+  list.innerHTML = "";
+  SYLLABUS.forEach(subj=>{
+    const badge = subjectBadge(subj);
+    if(activeFilter!=="ALL" && badge!==activeFilter) return;
+    const stats = subjectStats(subj);
+    const card = document.createElement('div');
+    card.className = 'subject-card' + (openSubjects[subj.id] ? ' open' : '');
+
+    const head = document.createElement('div');
+    head.className = 'subject-head';
+    head.innerHTML = `
+      <span class="chev">▶</span>
+      <span class="subject-badge ${badge}">${badge==='BOTH'?'Shared':badge}</span>
+      <span class="subject-name">${subj.name}</span>
+      <span class="subject-bar"><div class="bar"><div class="bar-fill" style="width:${stats.pct}%; background:${badge==='CS'?'var(--cs)':badge==='DA'?'var(--da)':'var(--both)'}"></div></div></span>
+      <span class="subject-count">${stats.done}/${stats.total}</span>
+    `;
+    head.addEventListener('click', async ()=>{
+      openSubjects[subj.id] = !openSubjects[subj.id];
+      await saveExpandedSubjects();
+      card.classList.toggle('open');
+    });
+    card.appendChild(head);
+
+    const tl = document.createElement('div');
+    tl.className = 'topic-list';
+    subj.topics.forEach((tp,i)=>{
+      const key = subj.id+"::"+i;
+      const checked = !!syllabusProgress[key];
+      const row = document.createElement('div');
+      row.className = 'topic-row' + (checked ? ' done' : '');
+      const cbId = 'cb-'+key.replace(/[^a-zA-Z0-9]/g,'_');
+      row.innerHTML = `
+        <input type="checkbox" id="${cbId}" ${checked?'checked':''}>
+        <label for="${cbId}">${tp.t}</label>
+        <span class="topic-tag">${tp.e==='both'?'shared':tp.e}</span>
+      `;
+      row.querySelector('input').addEventListener('change',async (e)=>{
+        syllabusProgress[key] = e.target.checked;
+        await saveSyllabus();
+        row.classList.toggle('done', e.target.checked);
+        renderHeader();
+        // refresh just this card's bar/count without full re-render (cheap: re-render whole list)
+        renderSyllabus();
+      });
+      tl.appendChild(row);
+    });
+    card.appendChild(tl);
+    list.appendChild(card);
+  });
+}
+
+document.querySelectorAll('.filter-btn').forEach(btn=>{
+  btn.addEventListener('click', async ()=>{
+    document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    activeFilter = btn.dataset.f;
+    await saveFilter();
+    renderSyllabus();
+  });
+});
+
+function renderWeek(){
+  const wk = WEEKS[currentWeek-1];
+  document.getElementById('wkNum').textContent = "WEEK " + pad(wk.n) + " / 30";
+  document.getElementById('wkPhase').textContent = wk.phase;
+  document.getElementById('wkTopics').textContent = wk.topics;
+
+  const body = document.getElementById('rhythmBody');
+  body.innerHTML = "";
+  const wp = progress[currentWeek] || {};
+
+  DAYS.forEach(d=>{
+    const row = document.createElement('div');
+    row.className = 'rhythm-row';
+    const dayCell = document.createElement('div');
+    dayCell.className = 'day-label';
+    dayCell.textContent = d;
+    row.appendChild(dayCell);
+
+    SLOTS.forEach(s=>{
+      const cell = document.createElement('div');
+      cell.className = 'slot';
+      const id = `w${currentWeek}-${d}-${s}`;
+      const checked = wp[d] && wp[d][s];
+      cell.innerHTML = `<input type="checkbox" id="${id}" ${checked?'checked':''}><label for="${id}"></label>`;
+      row.appendChild(cell);
+      cell.querySelector('input').addEventListener('change', async (e)=>{
+        if(!progress[currentWeek]) progress[currentWeek] = {};
+        if(!progress[currentWeek][d]) progress[currentWeek][d] = {};
+        progress[currentWeek][d][s] = e.target.checked;
+        await saveProgress();
+        renderHeat();
+      });
+    });
+    body.appendChild(row);
+  });
+
+  const bufferRow = document.createElement('div');
+  bufferRow.className = 'day-buffer';
+  bufferRow.textContent = "Sunday = flex / buffer day — catch up, rest, or extra PYQs. Not tracked here on purpose.";
+  body.appendChild(bufferRow);
+}
+
+function renderHeat(){
+  const grid = document.getElementById('heatGrid');
+  grid.innerHTML = "";
+  for(let n=1;n<=30;n++){
+    const w = weekProgress(n);
+    const cell = document.createElement('div');
+    cell.className = 'heat-cell';
+    let bg = '#232B36';
+    if(w.pct >= 1) bg = 'var(--ok)';
+    else if(w.pct > 0) bg = 'rgba(232,106,95,0.55)';
+    cell.style.background = bg;
+    cell.style.color = w.pct>0 ? '#0B120E' : 'var(--muted)';
+    cell.textContent = n;
+    cell.title = WEEKS[n-1].phase + ` — ${w.done}/${w.total}`;
+    cell.addEventListener('click', ()=>{
+      currentWeek = n;
+      saveCurrentWeek();
+      switchTab('week');
+      renderWeek();
+    });
+    grid.appendChild(cell);
+  }
+}
+
+function renderLog(){
+  const list = document.getElementById('logList');
+  list.innerHTML = "";
+  if(errorLog.length === 0){
+    list.innerHTML = '<div class="empty">No entries yet. Log mistakes as you go — this becomes your Week 27–30 revision syllabus.</div>';
+    return;
+  }
+  errorLog.slice().reverse().forEach((entry)=>{
+    const realIndex = errorLog.indexOf(entry);
+    const el = document.createElement('div');
+    el.className = 'log-entry';
+    el.innerHTML = `
+      <button class="del" data-idx="${realIndex}">✕</button>
+      <div class="meta">${entry.subject} · ${entry.topic || '—'} · ${entry.date}</div>
+      <div class="q">${entry.q || ''}</div>
+      <div class="fix">${entry.fix ? '→ ' + entry.fix : ''}</div>
+    `;
+    list.appendChild(el);
+  });
+  list.querySelectorAll('.del').forEach(btn=>{
+    btn.addEventListener('click', async (e)=>{
+      const idx = parseInt(e.target.getAttribute('data-idx'));
+      errorLog.splice(idx,1);
+      await saveErrorLog();
+      renderLog();
+    });
+  });
+}
+
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.tab===name));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+}
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click', ()=> switchTab(t.dataset.tab));
+});
+
+document.getElementById('prevWk').addEventListener('click', ()=>{
+  if(currentWeek>1){ currentWeek--; saveCurrentWeek(); renderWeek(); }
+});
+document.getElementById('nextWk').addEventListener('click', ()=>{
+  if(currentWeek<30){ currentWeek++; saveCurrentWeek(); renderWeek(); }
+});
+
+document.getElementById('addLog').addEventListener('click', async ()=>{
+  const subject = document.getElementById('logSubject').value;
+  const topic = document.getElementById('logTopic').value.trim();
+  const q = document.getElementById('logQ').value.trim();
+  const fix = document.getElementById('logFix').value.trim();
+  if(!q && !topic){ return; }
+  const now = new Date();
+  errorLog.push({ subject, topic, q, fix, date: now.toISOString().slice(0,10) });
+  await saveErrorLog();
+  document.getElementById('logTopic').value = "";
+  document.getElementById('logQ').value = "";
+  document.getElementById('logFix').value = "";
+  renderLog();
+});
+
+async function init(){
+  await loadAll();
+  // Sync filter buttons UI with loaded activeFilter
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.f === activeFilter);
+  });
+  renderHeader();
+  renderSyllabus();
+  renderWeek();
+  renderHeat();
+  renderLog();
+}
+init();
+</script>
+</body>
+</html>
